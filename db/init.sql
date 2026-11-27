@@ -40,6 +40,9 @@ ALTER ROLE notification_svc SET search_path TO notification;
 
 GRANT CONNECT ON DATABASE :"dbname" TO auth_svc, video_svc, notification_svc;
 
+-- citext fica em public; USAGE sem CREATE para tipar colunas nas migrações Prisma
+GRANT USAGE ON SCHEMA public TO auth_svc, video_svc, notification_svc;
+
 GRANT USAGE, CREATE ON SCHEMA auth TO auth_svc;
 GRANT USAGE, CREATE ON SCHEMA video TO video_svc;
 GRANT USAGE, CREATE ON SCHEMA notification TO notification_svc;
