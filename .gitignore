@@ -12,6 +12,8 @@ override.tf.json
 .terraformrc
 terraform.rc
 backend.hcl
+*.tfvars
+!*.tfvars.example
 *.pem
 *.key
 .DS_Store

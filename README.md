@@ -2,49 +2,64 @@
 
 Terraform da homolog FIAP X (ADR-013): roots `bootstrap/`, `data/` e `platform/`.
 
-## F7.1 — State + OIDC
+## Modo padrão: preparado, sem custo AWS
 
-### 1. State remoto (S3 + DynamoDB lock)
+O código fica pronto no GitHub. **Nada** de `data/`/`platform/` fica no ar fora da janela de demo (D22, budget 50 USD).
+
+1. Secrets e variables só no **GitHub** — ver [`docs/github-config.md`](docs/github-config.md).
+2. `ENABLE_OIDC_CD=false` em todos os repos → CD não assume role nem aplica.
+3. Rodar (local, uma vez): `./scripts/prepare-github-config.sh`
+
+Não versionar: `backend.hcl`, `*.tfvars` (exceto `*.example`), `.env`, chaves.
+
+## F7.1 — State + OIDC (código pronto; apply sob demanda)
+
+### Pré-requisitos no GitHub (sem AWS)
 
 ```bash
-# 🛑 Cria recursos AWS (custo mínimo). Requer AWS CLI autenticado.
-./scripts/bootstrap-state.sh us-east-1
+./scripts/prepare-github-config.sh
+# confere: gh variable list -R dinhogt/fiapx-infra  → ENABLE_OIDC_CD=false
 ```
 
-Bucket: `fiapx-tfstate-<accountId>` · Lock: `fiapx-tflock`.
-
-### 2. Roles GitHub OIDC (1 por repo)
+### Quando for abrir a janela de homolog (🛑 custo)
 
 ```bash
+# 1) State remoto
+./scripts/bootstrap-state.sh us-east-1
+
+# 2) Roles OIDC
 cd bootstrap
-cp backend.hcl.example backend.hcl
-# edite bucket = fiapx-tfstate-<accountId>
+cp backend.hcl.example backend.hcl   # bucket = fiapx-tfstate-<accountId>
+# opcional: cp terraform.tfvars.example terraform.tfvars
 terraform init -backend-config=backend.hcl
 terraform plan
-# 🛑 terraform apply
+terraform apply                      # 🛑
+
+# 3) Secrets no GitHub (nunca no repo)
+# terraform output -json gha_role_arns
+# printf '%s' '<arn>' | gh secret set AWS_ROLE_ARN -R dinhogt/<repo>
 ```
 
 Roles: `gha-fiapx-infra`, `gha-fiapx-auth-service`, `gha-fiapx-video-service`, `gha-fiapx-video-worker`, `gha-fiapx-notification-service`.
 
-Configure o secret `AWS_ROLE_ARN` em cada repositório GitHub com o ARN do output.
-
-### Verificação
+### Verificação offline (sem backend / sem AWS)
 
 ```bash
-cd bootstrap && terraform init -backend-config=backend.hcl
-# Backend S3 + lock DynamoDB OK
+cd bootstrap && terraform init -backend=false && terraform validate
 ```
 
-## Próximos roots
+Com state já criado: `terraform init -backend-config=backend.hcl`.
 
-| Root | State key | Fase |
-|---|---|---|
-| `bootstrap/` | `bootstrap/terraform.tfstate` | F7.1 |
-| `data/` | `data/homolog/terraform.tfstate` | F7.2 |
-| `platform/` | `platform/homolog/terraform.tfstate` | F7.3 |
+## Roots
+
+| Root | State key | Fase | Custo |
+|---|---|---|---|
+| `bootstrap/` | `bootstrap/terraform.tfstate` | F7.1 | mínimo (OIDC/IAM + state) |
+| `data/` | `data/homolog/terraform.tfstate` | F7.2 | alto — só na janela |
+| `platform/` | `platform/homolog/terraform.tfstate` | F7.3 | alto — só na janela |
 
 ## Convenções
 
 - Região `us-east-1`, tags `Project=fiapx`, `ManagedBy=terraform`
-- Sem chaves IAM estáticas — só OIDC (ADR-013)
-- Homolog efêmera (D22): destroy manual após a demo
+- Sem chaves IAM estáticas — só GitHub OIDC (ADR-013)
+- Homolog efêmera: `destroy` + `ENABLE_OIDC_CD=false` após a demo

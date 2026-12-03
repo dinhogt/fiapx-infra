@@ -1,0 +1,9 @@
+# Copie para terraform.tfvars (gitignored) se precisar override local.
+# Sem segredos — só configuração pública.
+
+aws_region         = "us-east-1"
+github_org         = "dinhogt"
+attach_power_user  = true
+
+# Em produção, restrinja o claim sub (ex.: "ref:refs/heads/develop" ou "environment:homolog").
+# github_repos = { ... }
