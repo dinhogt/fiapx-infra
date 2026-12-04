@@ -82,6 +82,16 @@ terraform init -backend=false && terraform validate
 # terraform init -backend-config=backend.hcl && terraform plan
 ```
 
+## Workflows (F7.4)
+
+| Workflow | Gatilho | Gate |
+|---|---|---|
+| `ci-cd` | PR → fmt/validate/checkov + **plan comentado**; push `develop` → apply | `ENABLE_OIDC_CD=true` + env `homolog` + `AWS_ROLE_ARN` |
+| `db-init` | `workflow_dispatch` (`confirm=run-db-init`) | env `homolog` |
+| `destroy` | `workflow_dispatch` (`confirm=destroy-homolog`) | env `homolog` |
+
+Ordem destroy: `platform/` → `data/` (bootstrap/state permanece).
+
 ## Convenções
 
 - Região `us-east-1`, tags `Project=fiapx`, `ManagedBy=terraform`

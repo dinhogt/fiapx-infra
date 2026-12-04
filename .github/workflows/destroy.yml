@@ -1,0 +1,78 @@
+# D22 / B15 — destroy manual da homolog (platform → data). Confirmação digitada.
+
+name: destroy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Digite exatamente destroy-homolog para confirmar'
+        required: true
+        type: string
+
+concurrency:
+  group: fiapx-infra-destroy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: us-east-1
+  TF_VERSION: "1.9.8"
+  TF_LOCK_TABLE: fiapx-tflock
+  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+
+jobs:
+  destroy:
+    if: github.event.inputs.confirm == 'destroy-homolog'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: homolog
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Resolve bucket
+        id: backend
+        run: |
+          if [ -n "${TF_STATE_BUCKET}" ]; then
+            echo "bucket=${TF_STATE_BUCKET}" >> "$GITHUB_OUTPUT"
+          else
+            ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+            echo "bucket=fiapx-tfstate-${ACCOUNT}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Destroy platform/
+        working-directory: platform
+        env:
+          TF_VAR_tf_state_bucket: ${{ steps.backend.outputs.bucket }}
+          TF_VAR_enable_helm_releases: "true"
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ steps.backend.outputs.bucket }}" \
+            -backend-config="key=platform/homolog/terraform.tfstate" \
+            -backend-config="region=${AWS_REGION}" \
+            -backend-config="dynamodb_table=${TF_LOCK_TABLE}" \
+            -backend-config="encrypt=true"
+          terraform destroy -input=false -auto-approve -lock-timeout=10m || true
+      - name: Destroy data/
+        working-directory: data
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ steps.backend.outputs.bucket }}" \
+            -backend-config="key=data/homolog/terraform.tfstate" \
+            -backend-config="region=${AWS_REGION}" \
+            -backend-config="dynamodb_table=${TF_LOCK_TABLE}" \
+            -backend-config="encrypt=true"
+          terraform destroy -input=false -auto-approve -lock-timeout=10m
+      - name: Lembrete
+        run: |
+          echo "Homolog destruída. Mantenha ENABLE_OIDC_CD=false fora da janela."
+          echo "State/OIDC (bootstrap) NÃO foi destruído de propósito."

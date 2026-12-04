@@ -1,0 +1,83 @@
+# E-02 — Job idempotente que aplica db/init.sql no RDS (postgres:16).
+# Aplicado pelo workflow db-init.yml (ConfigMap + Secret montados).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-init
+  namespace: fiapx
+  labels:
+    app.kubernetes.io/name: db-init
+    app.kubernetes.io/part-of: fiapx
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: db-init
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: psql
+          image: postgres:16
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: PGHOST
+              valueFrom:
+                secretKeyRef:
+                  name: db-init
+                  key: PGHOST
+            - name: PGPORT
+              valueFrom:
+                secretKeyRef:
+                  name: db-init
+                  key: PGPORT
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: db-init
+                  key: PGUSER
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-init
+                  key: PGPASSWORD
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: db-init
+                  key: PGDATABASE
+            - name: AUTH_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-init
+                  key: AUTH_DB_PASSWORD
+            - name: VIDEO_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-init
+                  key: VIDEO_DB_PASSWORD
+            - name: NOTIFICATION_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-init
+                  key: NOTIFICATION_DB_PASSWORD
+          volumeMounts:
+            - name: init-sql
+              mountPath: /sql
+              readOnly: true
+          command: ["/bin/bash", "-ec"]
+          args:
+            - |
+              set -euo pipefail
+              psql -v ON_ERROR_STOP=1 \
+                -v auth_password="$AUTH_DB_PASSWORD" \
+                -v video_password="$VIDEO_DB_PASSWORD" \
+                -v notification_password="$NOTIFICATION_DB_PASSWORD" \
+                -v dbname="$PGDATABASE" \
+                -f /sql/init.sql
+              echo "db-init OK"
+      volumes:
+        - name: init-sql
+          configMap:
+            name: db-init-sql
