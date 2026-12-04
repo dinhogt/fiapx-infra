@@ -1,0 +1,32 @@
+# Baseline checkov do root data/ (B15: soft-fail no CI).
+# Skips = decisões vinculantes (B7, D22, R-02, ADR-005/007/008), não descuido.
+compact: true
+quiet: false
+skip-check:
+  # Homolog efêmera / budget 50 USD (D22, R-02)
+  - CKV_AWS_157   # RDS Multi-AZ
+  - CKV_AWS_133   # final snapshot
+  - CKV_AWS_293   # deletion protection
+  - CKV_AWS_118   # enhanced monitoring
+  - CKV_AWS_129   # RDS logs → CloudWatch (custo)
+  - CKV_AWS_353   # Performance Insights
+  - CKV_AWS_354   # PI KMS
+  - CKV_AWS_161   # IAM DB auth (usamos roles SQL S-06)
+  - CKV2_AWS_11  # VPC flow logs
+  - CKV2_AWS_30  # Postgres query logging
+  - CKV2_AWS_19  # EIP association nuance
+  - CKV_AWS_382  # SG egress 0.0.0.0/0 lab
+  # B7 / ADR-005: SSE-S3, sem versionamento, lifecycle curto, sem CRR
+  - CKV_AWS_21
+  - CKV_AWS_144
+  - CKV_AWS_145
+  - CKV_AWS_18
+  - CKV2_AWS_62
+  # Secrets efêmeros: SSE gerenciada AWS (sem CMK extra); sem rotation automática
+  - CKV_AWS_149
+  - CKV2_AWS_57
+  - CKV_AWS_191  # Valkey SSE sem CMK (ADR-008)
+  # Subnets públicas com map_public_ip (NAT / futuro NLB pattern)
+  - CKV_AWS_130
+  # SNS budget sem KMS CMK (alerta only)
+  - CKV_AWS_26

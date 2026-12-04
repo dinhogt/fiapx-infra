@@ -1,0 +1,6 @@
+# Copie para terraform.tfvars (gitignored). Sem segredos.
+aws_region         = "us-east-1"
+environment        = "homolog"
+budget_limit_usd   = 50
+# budget_alert_email = "voce@example.com"  # confirma inscrição SNS na 1ª vez
+jwt_kid            = "homolog-1"

@@ -50,6 +50,19 @@ cd bootstrap && terraform init -backend=false && terraform validate
 
 Com state já criado: `terraform init -backend-config=backend.hcl`.
 
+## F7.2 — Root `data/` (código pronto; apply sob demanda)
+
+VPC (2 AZ, 1 NAT), RDS PG16 (`rds.force_ssl`, master no Secrets Manager), Valkey Multi-AZ (TLS+AUTH), S3 vídeos (lifecycle + SecureTransport), Budget 50 USD, secrets `fiapx/homolog/*`.
+
+```bash
+cd data
+cp backend.hcl.example backend.hcl   # após bootstrap-state
+terraform init -backend=false && terraform validate
+# Com AWS autenticado (sem apply):
+# terraform init -backend-config=backend.hcl && terraform plan
+checkov -d . --framework terraform --config-file .checkov.yaml
+```
+
 ## Roots
 
 | Root | State key | Fase | Custo |
