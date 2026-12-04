@@ -95,16 +95,26 @@ jobs:
           key: tf-${{ runner.os }}-${{ hashFiles('**/.terraform.lock.hcl') }}
           restore-keys: tf-${{ runner.os }}-
       - run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
-      - name: Configure AWS (OIDC) se secret presente
+      - name: Detect AWS_ROLE_ARN
+        id: creds
+        env:
+          AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+        run: |
+          if [ -n "$AWS_ROLE_ARN" ]; then
+            echo "has_aws=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_aws=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Configure AWS (OIDC)
         id: aws
-        if: ${{ secrets.AWS_ROLE_ARN != '' }}
+        if: steps.creds.outputs.has_aws == 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
       - name: Resolve bucket
         id: backend
-        if: ${{ secrets.AWS_ROLE_ARN != '' }}
+        if: steps.creds.outputs.has_aws == 'true'
         run: |
           if [ -n "${TF_STATE_BUCKET}" ]; then
             echo "bucket=${TF_STATE_BUCKET}" >> "$GITHUB_OUTPUT"
@@ -114,7 +124,7 @@ jobs:
           fi
       - name: Plan data/
         id: plan_data
-        if: ${{ secrets.AWS_ROLE_ARN != '' }}
+        if: steps.creds.outputs.has_aws == 'true'
         working-directory: data
         run: |
           set +e
@@ -130,7 +140,7 @@ jobs:
           head -c 60000 /tmp/plan-data.txt > /tmp/plan-data-trim.txt || true
       - name: Plan platform/
         id: plan_platform
-        if: ${{ secrets.AWS_ROLE_ARN != '' }}
+        if: steps.creds.outputs.has_aws == 'true'
         working-directory: platform
         env:
           TF_VAR_tf_state_bucket: ${{ steps.backend.outputs.bucket }}
@@ -148,14 +158,15 @@ jobs:
           set -e
           head -c 60000 /tmp/plan-platform.txt > /tmp/plan-platform-trim.txt || true
       - name: Montar comentário do plan
-        id: body
+        env:
+          HAS_AWS: ${{ steps.creds.outputs.has_aws }}
         run: |
           {
             echo "## Terraform plan (fiapx-infra)"
             echo ""
             echo "_Roots: \`data/\` → \`platform/\` · Env: homolog_"
             echo ""
-            if [ -z "${{ secrets.AWS_ROLE_ARN }}" ]; then
+            if [ "$HAS_AWS" != "true" ]; then
               echo "> **Plan AWS adiado:** secret \`AWS_ROLE_ARN\` ainda não configurado."
               echo "> CI validou \`fmt\` + \`validate\` + checkov. Preencha o secret após o bootstrap OIDC (F7.1) para o plan completo neste PR."
               echo ""
