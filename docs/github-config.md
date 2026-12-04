@@ -26,8 +26,11 @@ Homolog é efêmera: apply → demo → `destroy`. Fora da janela, mantenha `ENA
 | Nome | Tipo | Quando preencher | Uso |
 |---|---|---|---|
 | `AWS_ROLE_ARN` | Secret | Após `bootstrap/` apply | `arn:aws:iam::ACCOUNT:role/gha-fiapx-infra` |
-| `ENABLE_OIDC_CD` | Variable | Já: `false` | Gate do workflow `apply` (F7.4) |
+| `ENABLE_OIDC_CD` | Variable | Já: `false` | Gate do job `apply` no `ci-cd` |
+| `TF_STATE_BUCKET` | Variable (opc.) | Após bootstrap-state | Override do bucket `fiapx-tfstate-<acct>` |
 | Environment `homolog` | Environment | Antes do 1º apply | Reviewers obrigatórios |
+
+Workflows: `ci-cd` (plan em PR + apply), `db-init`, `destroy` — ver README.
 
 Não use `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` no GitHub (ADR-013: só OIDC).
 

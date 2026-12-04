@@ -1,0 +1,99 @@
+# E-02 — Job db-init no EKS após apply de platform/.
+# Idempotente: reaplicar init.sql (CREATE IF NOT EXISTS / ALTER ROLE passwords).
+
+name: db-init
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Digite run-db-init para confirmar'
+        required: true
+        type: string
+      cluster_name:
+        description: 'Nome do cluster EKS'
+        required: false
+        default: 'fiapx-homolog'
+
+concurrency:
+  group: fiapx-infra-db-init
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: us-east-1
+  NAMESPACE: fiapx
+
+jobs:
+  db-init:
+    if: github.event.inputs.confirm == 'run-db-init'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: homolog
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: "v1.31.0"
+      - name: Kubeconfig
+        run: aws eks update-kubeconfig --name "${{ github.event.inputs.cluster_name }}" --region "$AWS_REGION"
+      - name: Namespace
+        run: kubectl get ns "$NAMESPACE" || kubectl create namespace "$NAMESPACE"
+      - name: ConfigMap init.sql
+        run: |
+          kubectl -n "$NAMESPACE" create configmap db-init-sql \
+            --from-file=init.sql=db/init.sql \
+            --dry-run=client -o yaml | kubectl apply -f -
+      - name: Secret db-init (SM → K8s)
+        run: |
+          set -euo pipefail
+          # Remote state / outputs via Secrets Manager já criados no data/
+          DB_INIT=$(aws secretsmanager get-secret-value --secret-id "fiapx/homolog/db-init" --query SecretString --output text)
+          AUTH_PW=$(echo "$DB_INIT" | jq -r .AUTH_DB_PASSWORD)
+          VIDEO_PW=$(echo "$DB_INIT" | jq -r .VIDEO_DB_PASSWORD)
+          NOTIF_PW=$(echo "$DB_INIT" | jq -r .NOTIFICATION_DB_PASSWORD)
+
+          # Master RDS (Secrets Manager nativo manage_master_user_password)
+          MASTER_ARN=$(aws secretsmanager list-secrets \
+            --filters Key=name,Values=rds! \
+            --query "SecretList[?contains(Name, 'fiapx-homolog') || contains(Name, 'fiapx')].ARN | [0]" \
+            --output text)
+          if [ -z "$MASTER_ARN" ] || [ "$MASTER_ARN" = "None" ]; then
+            # Fallback: tag/name pattern from RDS
+            MASTER_ARN=$(aws rds describe-db-instances \
+              --query "DBInstances[?DBInstanceIdentifier=='fiapx-homolog-pg'].MasterUserSecret.SecretArn | [0]" \
+              --output text)
+          fi
+          MASTER=$(aws secretsmanager get-secret-value --secret-id "$MASTER_ARN" --query SecretString --output text)
+          PGHOST=$(echo "$MASTER" | jq -r .host)
+          PGPORT=$(echo "$MASTER" | jq -r .port)
+          PGUSER=$(echo "$MASTER" | jq -r .username)
+          PGPASSWORD=$(echo "$MASTER" | jq -r .password)
+          PGDATABASE=$(echo "$MASTER" | jq -r '.dbname // "fiapx"')
+
+          kubectl -n "$NAMESPACE" create secret generic db-init \
+            --from-literal=PGHOST="$PGHOST" \
+            --from-literal=PGPORT="$PGPORT" \
+            --from-literal=PGUSER="$PGUSER" \
+            --from-literal=PGPASSWORD="$PGPASSWORD" \
+            --from-literal=PGDATABASE="$PGDATABASE" \
+            --from-literal=AUTH_DB_PASSWORD="$AUTH_PW" \
+            --from-literal=VIDEO_DB_PASSWORD="$VIDEO_PW" \
+            --from-literal=NOTIFICATION_DB_PASSWORD="$NOTIF_PW" \
+            --dry-run=client -o yaml | kubectl apply -f -
+      - name: Delete previous Job (idempotent re-run)
+        run: kubectl -n "$NAMESPACE" delete job db-init --ignore-not-found
+      - name: Apply Job
+        run: kubectl apply -f k8s/db-init-job.yaml
+      - name: Wait complete
+        run: kubectl -n "$NAMESPACE" wait --for=condition=complete job/db-init --timeout=180s
+      - name: Logs
+        if: always()
+        run: kubectl -n "$NAMESPACE" logs job/db-init || true
