@@ -71,6 +71,17 @@ checkov -d . --framework terraform --config-file .checkov.yaml
 | `data/` | `data/homolog/terraform.tfstate` | F7.2 | alto — só na janela |
 | `platform/` | `platform/homolog/terraform.tfstate` | F7.3 | alto — só na janela |
 
+## F7.3 — Root `platform/` (código pronto; apply sob demanda)
+
+EKS (KMS S-03, pools `apps` + `worker` spot D34), NodePort SG (S-05), SQS/SNS (B8), NLB instance + API GW + `x-client-ip` (S-01), IRSA (B14), ECR, Helm (CA, KEDA, kube-prometheus-stack, Loki, Tempo, Alloy).
+
+```bash
+cd platform
+terraform init -backend=false && terraform validate
+# Após data/ apply + AWS login:
+# terraform init -backend-config=backend.hcl && terraform plan
+```
+
 ## Convenções
 
 - Região `us-east-1`, tags `Project=fiapx`, `ManagedBy=terraform`

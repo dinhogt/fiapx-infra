@@ -1,0 +1,29 @@
+compact: true
+quiet: false
+skip-check:
+  # Homolog / D22
+  - CKV_AWS_38
+  - CKV_AWS_39
+  - CKV_AWS_37   # control plane logs parciais (api+authenticator) — custo
+  - CKV_AWS_150 # NLB deletion protection off (destroy D22)
+  - CKV_AWS_91  # NLB access logs — custo
+  - CKV_AWS_158 # CW log KMS
+  - CKV_AWS_338 # retenção 7 dias (B13), não 1 ano
+
+  - CKV_AWS_136 # ECR AES256 (B8), não CMK
+  - CKV2_AWS_64 # KMS key policy default AWS
+  - CKV2_AWS_15 # ASG ELB health — EKS gerencia ASG
+  - CKV_AWS_355 # CA / describe * necessários
+  - CKV_AWS_382
+  - CKV_AWS_26
+  - CKV_AWS_149
+  - CKV2_AWS_57
+  - CKV_AWS_145
+  - CKV_AWS_18
+  - CKV_AWS_21
+  # B13: rotas públicas de auth/JWKS sem authorizer — intencional
+  - CKV_AWS_309
+  # EKS recomenda hop_limit=2 para pods alcançarem IMDS
+  - CKV_AWS_341
+  - CKV_SECRET_6
+

@@ -1,0 +1,5 @@
+bucket         = "fiapx-tfstate-REPLACE_ACCOUNT_ID"
+key            = "platform/homolog/terraform.tfstate"
+region         = "us-east-1"
+dynamodb_table = "fiapx-tflock"
+encrypt        = true
