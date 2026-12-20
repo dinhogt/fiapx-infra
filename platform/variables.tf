@@ -38,8 +38,13 @@ variable "jwt_audience" {
 
 variable "ses_from_email" {
   type        = string
-  description = "Remetente SES verificado (F7.6). Vazio = IRSA SES com Resource *."
+  description = "Remetente SES verificado (F7.6): EMAIL_FROM do notification e escopo da IRSA SES."
   default     = ""
+
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+$", var.ses_from_email))
+    error_message = "ses_from_email e obrigatorio (EMAIL_FROM do notification-service)."
+  }
 }
 
 variable "apps_desired_size" {
@@ -82,4 +87,15 @@ variable "cluster_admin_role_names" {
   type        = list(string)
   description = "Roles IAM (nome) com acesso admin ao EKS via access entry: CI (gha-fiapx-infra) e operador humano da conta (OrganizationAccountAccessRole)."
   default     = ["gha-fiapx-infra", "OrganizationAccountAccessRole"]
+}
+
+variable "deploy_role_names" {
+  type        = list(string)
+  description = "Roles de CI dos servicos (B15): admin apenas no namespace fiapx para o deploy."
+  default = [
+    "gha-fiapx-auth-service",
+    "gha-fiapx-video-service",
+    "gha-fiapx-video-worker",
+    "gha-fiapx-notification-service",
+  ]
 }

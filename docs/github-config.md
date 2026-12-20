@@ -28,6 +28,7 @@ Homolog é efêmera: apply → demo → `destroy`. Fora da janela, mantenha `ENA
 | `AWS_ROLE_ARN` | Secret | Após `bootstrap/` apply | `arn:aws:iam::ACCOUNT:role/gha-fiapx-infra` |
 | `ENABLE_OIDC_CD` | Variable | Já: `false` | Gate do job `apply` no `ci-cd` |
 | `TF_STATE_BUCKET` | Variable (opc.) | Após bootstrap-state | Override do bucket `fiapx-tfstate-<acct>` |
+| `SES_FROM_EMAIL` | Variable | Já: remetente verificado no SES (F7.6) | `TF_VAR_ses_from_email` → `EMAIL_FROM` do notification e escopo da IRSA SES |
 | Environment `homolog` | Environment | Antes do 1º apply | Reviewers obrigatórios |
 
 Workflows: `ci-cd` (plan em PR + apply), `db-init`, `destroy` — ver README.

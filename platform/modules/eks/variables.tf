@@ -22,6 +22,17 @@ variable "admin_role_arns" {
   default     = []
 }
 
+variable "deployer_role_arns" {
+  type        = list(string)
+  description = "Roles IAM do CD dos servicos; recebem o grupo deployer_group (RBAC no namespace)"
+  default     = []
+}
+
+variable "deployer_group" {
+  type    = string
+  default = "fiapx-deployers"
+}
+
 variable "kms_alias_name" {
   type        = string
   description = "Alias KMS sem prefixo alias/ (ex.: fiapx-homolog-eks)"

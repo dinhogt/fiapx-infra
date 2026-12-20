@@ -57,6 +57,12 @@ resource "helm_release" "keda" {
   version    = "2.16.1"
   namespace  = kubernetes_namespace_v1.keda.metadata[0].name
 
+  # ScaledObject/TriggerAuthentication entram na ClusterRole admin (CD do worker).
+  set {
+    name  = "rbac.aggregateToDefaultRoles"
+    value = "true"
+  }
+
   depends_on = [module.eks]
 }
 

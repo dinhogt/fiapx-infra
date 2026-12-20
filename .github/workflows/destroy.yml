@@ -54,6 +54,7 @@ jobs:
         env:
           TF_VAR_tf_state_bucket: ${{ steps.backend.outputs.bucket }}
           TF_VAR_enable_helm_releases: "true"
+          TF_VAR_ses_from_email: ${{ vars.SES_FROM_EMAIL }}
         run: |
           terraform init -input=false \
             -backend-config="bucket=${{ steps.backend.outputs.bucket }}" \
