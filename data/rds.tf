@@ -8,7 +8,7 @@ resource "aws_db_subnet_group" "this" {
 
 resource "aws_security_group" "rds" {
   name        = "${local.name}-rds"
-  description = "RDS PostgreSQL — ingress via SG dos nodes (platform/)"
+  description = "RDS PostgreSQL - ingress via SG dos nodes (platform/)"
   vpc_id      = module.vpc.vpc_id
 
   # Homolog: VPC CIDR até o platform anexar SG→SG dos nodes.

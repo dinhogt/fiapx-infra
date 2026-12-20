@@ -7,7 +7,7 @@ resource "random_password" "redis_auth" {
 
 resource "aws_security_group" "redis" {
   name        = "${local.name}-redis"
-  description = "ElastiCache Valkey — ingress via VPC / nodes (platform/)"
+  description = "ElastiCache Valkey - ingress via VPC / nodes (platform/)"
   vpc_id      = module.vpc.vpc_id
 
   ingress {

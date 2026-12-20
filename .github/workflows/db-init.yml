@@ -41,7 +41,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
       - uses: azure/setup-kubectl@v4
         with:
-          version: "v1.31.0"
+          version: "v1.35.0"
       - name: Kubeconfig
         run: aws eks update-kubeconfig --name "${{ github.event.inputs.cluster_name }}" --region "$AWS_REGION"
       - name: Namespace
@@ -60,23 +60,17 @@ jobs:
           VIDEO_PW=$(echo "$DB_INIT" | jq -r .VIDEO_DB_PASSWORD)
           NOTIF_PW=$(echo "$DB_INIT" | jq -r .NOTIFICATION_DB_PASSWORD)
 
-          # Master RDS (Secrets Manager nativo manage_master_user_password)
-          MASTER_ARN=$(aws secretsmanager list-secrets \
-            --filters Key=name,Values=rds! \
-            --query "SecretList[?contains(Name, 'fiapx-homolog') || contains(Name, 'fiapx')].ARN | [0]" \
+          # Master RDS (manage_master_user_password): o secret gerenciado so tem
+          # username/password; host, porta e banco vem da instancia.
+          DB_ID=fiapx-homolog-pg
+          read -r PGHOST PGPORT PGDATABASE MASTER_ARN < <(aws rds describe-db-instances \
+            --db-instance-identifier "$DB_ID" \
+            --query 'DBInstances[0].[Endpoint.Address,Endpoint.Port,DBName,MasterUserSecret.SecretArn]' \
             --output text)
-          if [ -z "$MASTER_ARN" ] || [ "$MASTER_ARN" = "None" ]; then
-            # Fallback: tag/name pattern from RDS
-            MASTER_ARN=$(aws rds describe-db-instances \
-              --query "DBInstances[?DBInstanceIdentifier=='fiapx-homolog-pg'].MasterUserSecret.SecretArn | [0]" \
-              --output text)
-          fi
           MASTER=$(aws secretsmanager get-secret-value --secret-id "$MASTER_ARN" --query SecretString --output text)
-          PGHOST=$(echo "$MASTER" | jq -r .host)
-          PGPORT=$(echo "$MASTER" | jq -r .port)
           PGUSER=$(echo "$MASTER" | jq -r .username)
           PGPASSWORD=$(echo "$MASTER" | jq -r .password)
-          PGDATABASE=$(echo "$MASTER" | jq -r '.dbname // "fiapx"')
+          echo "::add-mask::$PGPASSWORD"
 
           kubectl -n "$NAMESPACE" create secret generic db-init \
             --from-literal=PGHOST="$PGHOST" \
