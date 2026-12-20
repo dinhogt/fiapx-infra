@@ -35,7 +35,11 @@ data "aws_iam_policy_document" "gha_trust" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_org}/${each.key}:${each.value.sub_suffix}"]
+      # Repos com "immutable subject" emitem repo:<owner>@<id>/<repo>@<id>:...
+      values = [
+        "repo:${var.github_org}/${each.key}:${each.value.sub_suffix}",
+        "repo:${var.github_org}@*/${each.key}@*:${each.value.sub_suffix}",
+      ]
     }
   }
 }
