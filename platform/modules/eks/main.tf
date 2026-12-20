@@ -104,6 +104,15 @@ resource "aws_eks_access_policy_association" "admin" {
   depends_on = [aws_eks_access_entry.admin]
 }
 
+resource "aws_eks_access_entry" "deployers" {
+  for_each = toset(var.deployer_role_arns)
+
+  cluster_name      = aws_eks_cluster.this.name
+  principal_arn     = each.value
+  kubernetes_groups = [var.deployer_group]
+  tags              = var.tags
+}
+
 resource "aws_iam_role" "node" {
   name = "${var.name}-eks-node"
 

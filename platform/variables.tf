@@ -88,3 +88,14 @@ variable "cluster_admin_role_names" {
   description = "Roles IAM (nome) com acesso admin ao EKS via access entry: CI (gha-fiapx-infra) e operador humano da conta (OrganizationAccountAccessRole)."
   default     = ["gha-fiapx-infra", "OrganizationAccountAccessRole"]
 }
+
+variable "deploy_role_names" {
+  type        = list(string)
+  description = "Roles de CI dos servicos (B15): admin apenas no namespace fiapx para o deploy."
+  default = [
+    "gha-fiapx-auth-service",
+    "gha-fiapx-video-service",
+    "gha-fiapx-video-worker",
+    "gha-fiapx-notification-service",
+  ]
+}

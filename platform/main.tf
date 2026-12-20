@@ -49,6 +49,7 @@ module "eks" {
   worker_max_size     = var.worker_max_size
   kms_alias_name      = "fiapx-${var.environment}-eks"
   admin_role_arns     = [for r in var.cluster_admin_role_names : "arn:aws:iam::${local.account_id}:role/${r}"]
+  deployer_role_arns  = [for r in var.deploy_role_names : "arn:aws:iam::${local.account_id}:role/${r}"]
   tags                = local.tags
 }
 
