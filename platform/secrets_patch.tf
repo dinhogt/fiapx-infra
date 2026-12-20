@@ -41,10 +41,12 @@ locals {
   worker_merged = merge(
     jsondecode(data.aws_secretsmanager_secret_version.worker.secret_string),
     local.messaging_env,
+    { VIDEO_PROCESS_DLQ_URL = aws_sqs_queue.dlq["video-process"].url },
   )
   notification_merged = merge(
     jsondecode(data.aws_secretsmanager_secret_version.notification.secret_string),
     local.messaging_env,
+    { EMAIL_FROM = var.ses_from_email },
   )
 }
 

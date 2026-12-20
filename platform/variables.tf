@@ -38,8 +38,13 @@ variable "jwt_audience" {
 
 variable "ses_from_email" {
   type        = string
-  description = "Remetente SES verificado (F7.6). Vazio = IRSA SES com Resource *."
+  description = "Remetente SES verificado (F7.6): EMAIL_FROM do notification e escopo da IRSA SES."
   default     = ""
+
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+$", var.ses_from_email))
+    error_message = "ses_from_email e obrigatorio (EMAIL_FROM do notification-service)."
+  }
 }
 
 variable "apps_desired_size" {
