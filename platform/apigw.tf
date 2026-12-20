@@ -66,7 +66,11 @@ resource "aws_apigatewayv2_stage" "default" {
   depends_on = [aws_apigatewayv2_route.auth_public]
 }
 
+# A AWS valida a descoberta OIDC do issuer ao criar o authorizer; o issuer (T06)
+# so responde depois do deploy do auth-service. Ligar enable_jwt_authorizer apos F8/F9.
 resource "aws_apigatewayv2_authorizer" "jwt" {
+  count = var.enable_jwt_authorizer ? 1 : 0
+
   api_id           = aws_apigatewayv2_api.http.id
   authorizer_type  = "JWT"
   identity_sources = ["$request.header.Authorization"]
@@ -117,30 +121,34 @@ resource "aws_apigatewayv2_route" "auth_public" {
 }
 
 resource "aws_apigatewayv2_route" "auth_jwt" {
-  for_each = toset([
+  for_each = var.enable_jwt_authorizer ? toset([
     "POST /auth/logout",
     "GET /auth/me",
-  ])
+  ]) : toset([])
 
   api_id             = aws_apigatewayv2_api.http.id
   route_key          = each.key
   target             = "integrations/${aws_apigatewayv2_integration.auth.id}"
   authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.jwt.id
+  authorizer_id      = aws_apigatewayv2_authorizer.jwt[0].id
 }
 
 resource "aws_apigatewayv2_route" "videos_root" {
+  count = var.enable_jwt_authorizer ? 1 : 0
+
   api_id             = aws_apigatewayv2_api.http.id
   route_key          = "ANY /videos"
   target             = "integrations/${aws_apigatewayv2_integration.video.id}"
   authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.jwt.id
+  authorizer_id      = aws_apigatewayv2_authorizer.jwt[0].id
 }
 
 resource "aws_apigatewayv2_route" "videos_proxy" {
+  count = var.enable_jwt_authorizer ? 1 : 0
+
   api_id             = aws_apigatewayv2_api.http.id
   route_key          = "ANY /videos/{proxy+}"
   target             = "integrations/${aws_apigatewayv2_integration.video.id}"
   authorization_type = "JWT"
-  authorizer_id      = aws_apigatewayv2_authorizer.jwt.id
+  authorizer_id      = aws_apigatewayv2_authorizer.jwt[0].id
 }

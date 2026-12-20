@@ -22,7 +22,7 @@ variable "tf_state_bucket" {
 variable "cluster_version" {
   type        = string
   description = "Versão EKS (ADR-009)"
-  default     = "1.31"
+  default     = "1.35"
 }
 
 variable "enable_helm_releases" {
@@ -70,4 +70,16 @@ variable "worker_min_size" {
 variable "worker_max_size" {
   type    = number
   default = 3
+}
+
+variable "enable_jwt_authorizer" {
+  type        = bool
+  description = "Cria o authorizer JWT e as rotas protegidas (T06). Exige o auth-service servindo /.well-known/openid-configuration."
+  default     = false
+}
+
+variable "cluster_admin_role_names" {
+  type        = list(string)
+  description = "Roles IAM (nome) com acesso admin ao EKS via access entry: CI (gha-fiapx-infra) e operador humano da conta (OrganizationAccountAccessRole)."
+  default     = ["gha-fiapx-infra", "OrganizationAccountAccessRole"]
 }

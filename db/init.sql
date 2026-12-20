@@ -47,6 +47,10 @@ GRANT USAGE, CREATE ON SCHEMA auth TO auth_svc;
 GRANT USAGE, CREATE ON SCHEMA video TO video_svc;
 GRANT USAGE, CREATE ON SCHEMA notification TO notification_svc;
 
+-- No RDS o master nao e superuser: precisa ser membro das roles para
+-- ALTER DEFAULT PRIVILEGES FOR ROLE.
+GRANT auth_svc, video_svc, notification_svc TO CURRENT_USER;
+
 ALTER SCHEMA auth OWNER TO auth_svc;
 ALTER SCHEMA video OWNER TO video_svc;
 ALTER SCHEMA notification OWNER TO notification_svc;

@@ -69,12 +69,39 @@ resource "aws_eks_cluster" "this" {
 
   enabled_cluster_log_types = ["api", "authenticator"]
 
+  access_config {
+    authentication_mode                         = "API_AND_CONFIG_MAP"
+    bootstrap_cluster_creator_admin_permissions = false
+  }
+
   depends_on = [
     aws_iam_role_policy_attachment.cluster,
     aws_iam_role_policy.cluster_kms,
   ]
 
   tags = var.tags
+}
+
+resource "aws_eks_access_entry" "admin" {
+  for_each = toset(var.admin_role_arns)
+
+  cluster_name  = aws_eks_cluster.this.name
+  principal_arn = each.value
+  tags          = var.tags
+}
+
+resource "aws_eks_access_policy_association" "admin" {
+  for_each = toset(var.admin_role_arns)
+
+  cluster_name  = aws_eks_cluster.this.name
+  principal_arn = each.value
+  policy_arn    = "arn:${data.aws_partition.current.partition}:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+
+  access_scope {
+    type = "cluster"
+  }
+
+  depends_on = [aws_eks_access_entry.admin]
 }
 
 resource "aws_iam_role" "node" {
@@ -184,6 +211,7 @@ resource "aws_eks_node_group" "apps" {
   subnet_ids      = var.subnet_ids
   instance_types  = ["t3.medium"]
   capacity_type   = "ON_DEMAND"
+  ami_type        = "AL2023_x86_64_STANDARD"
   version         = var.cluster_version
 
   scaling_config {
@@ -217,6 +245,7 @@ resource "aws_eks_node_group" "worker" {
   subnet_ids      = var.subnet_ids
   instance_types  = ["c7i.xlarge", "c6i.xlarge", "m6i.xlarge"]
   capacity_type   = "SPOT"
+  ami_type        = "AL2023_x86_64_STANDARD"
   version         = var.cluster_version
 
   scaling_config {

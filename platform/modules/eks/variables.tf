@@ -16,6 +16,12 @@ variable "tags" {
   default = {}
 }
 
+variable "admin_role_arns" {
+  type        = list(string)
+  description = "Roles IAM com acesso admin ao cluster via access entry (ex.: gha-fiapx-infra)"
+  default     = []
+}
+
 variable "kms_alias_name" {
   type        = string
   description = "Alias KMS sem prefixo alias/ (ex.: fiapx-homolog-eks)"

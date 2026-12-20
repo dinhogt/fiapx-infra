@@ -119,6 +119,34 @@ resource "helm_release" "loki" {
     value = "false"
   }
 
+  # Homolog efemera (D22): storage em filesystem/emptyDir, sem bucket S3 nem PVC.
+  values = [yamlencode({
+    loki = {
+      commonConfig = { replication_factor = 1 }
+      storage      = { type = "filesystem" }
+      schemaConfig = {
+        configs = [{
+          from         = "2024-04-01"
+          store        = "tsdb"
+          object_store = "filesystem"
+          schema       = "v13"
+          index        = { prefix = "loki_index_", period = "24h" }
+        }]
+      }
+    }
+    singleBinary = {
+      persistence       = { enabled = false }
+      extraVolumes      = [{ name = "data", emptyDir = {} }]
+      extraVolumeMounts = [{ name = "data", mountPath = "/var/loki" }]
+    }
+    chunksCache  = { enabled = false }
+    resultsCache = { enabled = false }
+    read         = { replicas = 0 }
+    write        = { replicas = 0 }
+    backend      = { replicas = 0 }
+    lokiCanary   = { enabled = false }
+  })]
+
   depends_on = [module.eks]
 }
 

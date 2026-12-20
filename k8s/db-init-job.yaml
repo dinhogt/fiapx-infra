@@ -76,6 +76,7 @@ spec:
                 -v notification_password="$NOTIFICATION_DB_PASSWORD" \
                 -v dbname="$PGDATABASE" \
                 -f /sql/init.sql
+              psql -At -c "SELECT nspname || ' owner=' || pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname IN ('auth','video','notification') ORDER BY 1"
               echo "db-init OK"
       volumes:
         - name: init-sql
